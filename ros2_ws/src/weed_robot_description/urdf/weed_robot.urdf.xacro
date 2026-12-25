@@ -1,0 +1,96 @@
+<?xml version="1.0"?>
+<robot name="weed_robot" xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <material name="green"><color rgba="0.2 0.6 0.2 1"/></material>
+  <material name="black"><color rgba="0.1 0.1 0.1 1"/></material>
+
+  <!-- Body: base_link sits midway between the wheels, at axle height -->
+  <link name="base_link">
+    <visual>
+      <origin xyz="-0.12 0 0.06"/>
+      <geometry><box size="0.5 0.3 0.12"/></geometry>
+      <material name="green"/>
+    </visual>
+    <collision>
+      <origin xyz="-0.12 0 0.06"/>
+      <geometry><box size="0.5 0.3 0.12"/></geometry>
+    </collision>
+    <inertial>
+      <origin xyz="-0.12 0 0.06"/>
+      <mass value="8.0"/>
+      <inertia ixx="0.0696" iyy="0.1763" izz="0.2267" ixy="0" ixz="0" iyz="0"/>
+    </inertial>
+  </link>
+
+  <!-- One wheel template, used twice: side is 1 for left, -1 for right -->
+  <xacro:macro name="wheel" params="name side">
+    <link name="${name}">
+      <visual>
+        <origin rpy="1.5708 0 0"/>
+        <geometry><cylinder radius="0.1" length="0.05"/></geometry>
+        <material name="black"/>
+      </visual>
+      <collision>
+        <origin rpy="1.5708 0 0"/>
+        <geometry><cylinder radius="0.1" length="0.05"/></geometry>
+      </collision>
+      <inertial>
+        <origin rpy="1.5708 0 0"/>
+        <mass value="1.0"/>
+        <inertia ixx="0.0027" iyy="0.0027" izz="0.005" ixy="0" ixz="0" iyz="0"/>
+      </inertial>
+    </link>
+    <joint name="${name}_joint" type="continuous">
+      <parent link="base_link"/>
+      <child link="${name}"/>
+      <origin xyz="0 ${side * 0.185} 0"/>
+      <axis xyz="0 1 0"/>
+    </joint>
+  </xacro:macro>
+  <xacro:wheel name="left_wheel" side="1"/>
+  <xacro:wheel name="right_wheel" side="-1"/>
+
+  <!-- Caster: small support ball at the back -->
+  <link name="caster">
+    <visual>
+      <geometry><sphere radius="0.05"/></geometry>
+      <material name="black"/>
+    </visual>
+    <collision>
+      <geometry><sphere radius="0.05"/></geometry>
+    </collision>
+    <inertial>
+      <mass value="0.2"/>
+      <inertia ixx="0.0002" iyy="0.0002" izz="0.0002" ixy="0" ixz="0" iyz="0"/>
+    </inertial>
+  </link>
+  <joint name="caster_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="caster"/>
+    <origin xyz="-0.30 0 -0.05"/>
+  </joint>
+
+  <!-- Low friction, so the ball slides instead of dragging -->
+  <gazebo reference="caster">
+    <mu1>0.01</mu1>
+    <mu2>0.01</mu2>
+  </gazebo>
+
+  <!-- Gazebo plugins: drive the wheels and report their angles -->
+  <gazebo>
+    <plugin filename="gz-sim-diff-drive-system" name="gz::sim::systems::DiffDrive">
+      <left_joint>left_wheel_joint</left_joint>
+      <right_joint>right_wheel_joint</right_joint>
+      <wheel_separation>0.37</wheel_separation>
+      <wheel_radius>0.1</wheel_radius>
+      <topic>cmd_vel</topic>
+      <odom_topic>odom</odom_topic>
+      <tf_topic>tf</tf_topic>
+      <frame_id>odom</frame_id>
+      <child_frame_id>base_link</child_frame_id>
+      <odom_publish_frequency>30</odom_publish_frequency>
+    </plugin>
+    <plugin filename="gz-sim-joint-state-publisher-system" name="gz::sim::systems::JointStatePublisher">
+      <topic>joint_states</topic>
+    </plugin>
+  </gazebo>
+</robot>
