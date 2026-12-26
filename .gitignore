@@ -4,3 +4,5 @@ log/
 .venv/
 detector/runs/
 *.pt
+field_tiles/
+field_tiles/

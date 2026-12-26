@@ -3,24 +3,27 @@ import os
 import xacro
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
-from launch.actions import IncludeLaunchDescription
+from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription
 from launch.launch_description_sources import PythonLaunchDescriptionSource
+from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
 
 
 def generate_launch_description():
     pkg = get_package_share_directory('weed_robot_description')
     ros_gz = get_package_share_directory('ros_gz_sim')
-    world = os.path.join(pkg, 'worlds', 'test.sdf')
+    worlds = os.path.join(pkg, 'worlds')
     robot = xacro.process_file(
         os.path.join(pkg, 'urdf', 'weed_robot.urdf.xacro')).toxml()
 
     return LaunchDescription([
-        # 1. Start Gazebo with an our test world
+        # Choose the world with world:=field.sdf or world:=test.sdf
+        DeclareLaunchArgument('world', default_value='field.sdf'),
+        # 1. Start Gazebo
         IncludeLaunchDescription(
             PythonLaunchDescriptionSource(
                 os.path.join(ros_gz, 'launch', 'gz_sim.launch.py')),
-            launch_arguments={'gz_args': f'-r {world}'}.items()),
+            launch_arguments={'gz_args': ['-r ', worlds, '/', LaunchConfiguration('world')]}.items()),
         # 2. Publish the robot model
         Node(package='robot_state_publisher',
              executable='robot_state_publisher',

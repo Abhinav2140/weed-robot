@@ -1,0 +1,5 @@
+Run: run1
+Weeds found:             23 of 58 (40 %)
+Weed markers correct:    23 of 161 (14 %)
+Crops marked as weeds:   6 of 123 (5 %)
+Mean position error:     5.6 cm
